@@ -4,7 +4,7 @@ Nowa strona budowana od zera. Dwa katalogi:
 
 | Katalog | Co to | Technologia |
 | --- | --- | --- |
-| `web/` | Strona publiczna (statyczna) + formularz kontaktowy | Astro 7.4, Cloudflare Pages + Pages Functions |
+| `web/` | Strona publiczna (statyczna) + formularz kontaktowy | Astro 7.4, Cloudflare Workers + static assets |
 | `studio/` | Panel edycji treści dla biura | Sanity Studio 6.27 (plan Free) |
 
 Architektura i decyzje: dokument „Jaran: architektura strony biura detektywistycznego”.
@@ -26,7 +26,7 @@ npm install
 npm run dev          # http://localhost:4321, dane przykładowe z src/fixtures
 npm run build        # statyczny build do dist/
 cp .dev.vars.example .dev.vars
-npx wrangler pages dev dist   # strona + /api/kontakt lokalnie
+npx wrangler dev             # strona z dist/ + /api/kontakt lokalnie (http://localhost:8787)
 ```
 
 ```bash
@@ -40,10 +40,10 @@ Bez `SANITY_PROJECT_ID` strona buduje się z danych przykładowych (`web/src/fix
 ## Wdrożenie (jednorazowo)
 
 1. **Sanity:** załóż projekt na sanity.io (plan Free), dataset `production`. Wpisz ID w `studio/.env` i w zmiennych Cloudflare. `npm run deploy` w `studio/` publikuje panel pod `jaran.sanity.studio`. Zaproś autorów (logowanie Google lub e-mail).
-2. **Cloudflare Pages:** nowy projekt z repo, katalog główny `web`, build `npm run build`, output `dist`.
-   - Zmienne build: `SANITY_PROJECT_ID`, `SANITY_DATASET`, `PUBLIC_TURNSTILE_SITE_KEY`.
-   - Sekrety funkcji: `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `CONTACT_TO`, `CONTACT_FROM`.
-3. **Publikacja z CMS:** w Cloudflare Pages utwórz Deploy Hook, w Sanity (API > Webhooks) dodaj webhook na ten URL dla typów `page`, `post`, `siteSettings`. Klik „Publikuj” przebudowuje stronę.
+2. **Cloudflare Workers:** Workers & Pages > Create application > GitHub > `lyraei/jaran`. Nazwa Workera `jaran` (jak `name` w `web/wrangler.jsonc`), Advanced settings > Path `web`, build `npm run build`, deploy `npx wrangler deploy`.
+   - Zmienne build (Settings > Build > Variables and secrets): `SANITY_PROJECT_ID`, `SANITY_DATASET`, `PUBLIC_TURNSTILE_SITE_KEY`.
+   - Sekrety Workera (Settings > Variables and Secrets): `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `CONTACT_TO`, `CONTACT_FROM`.
+3. **Publikacja z CMS:** w Workerze (Settings > Builds > Deploy Hooks) utwórz Deploy Hook, w Sanity (API > Webhooks) dodaj webhook na ten URL dla typów `page`, `post`, `siteSettings`. Klik „Publikuj” przebudowuje stronę.
 4. **Turnstile:** widget dla `jaran.com.pl` i `www.jaran.com.pl`, klucze jak wyżej.
 5. **Resend:** zweryfikuj domenę wysyłkową (rekordy DKIM/SPF w DNS), adres nadawcy np. `formularz@jaran.com.pl`.
 6. **DNS:** domena na Cloudflare, SPF/DKIM/DMARC dla poczty biura, 2FA na wszystkich kontach.
@@ -60,6 +60,6 @@ Bez `SANITY_PROJECT_ID` strona buduje się z danych przykładowych (`web/src/fix
 
 ## Formularz kontaktowy
 
-`web/functions/api/kontakt.ts`: walidacja, honeypot, Turnstile, wysyłka przez Resend na skrzynkę biura,
+`web/worker/kontakt.ts` (routing w `web/worker/index.ts`, Worker dostaje tylko `/api/*`): walidacja, honeypot, Turnstile, wysyłka przez Resend na skrzynkę biura,
 odpowiedź 303 na stronę z podziękowaniem w języku formularza. Nic nie jest zapisywane, w logach brak treści pól,
 brak automatycznego maila do osoby piszącej (poufność). Działa bez JavaScriptu poza widgetem Turnstile.
