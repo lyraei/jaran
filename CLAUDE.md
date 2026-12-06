@@ -11,13 +11,13 @@ Ten plik czytają wszystkie sesje Claude Code: lokalnie w VS Code i w projekcie 
 
 | Katalog | Co | Technologia |
 | --- | --- | --- |
-| `web/` | Strona publiczna (statyczny build) + formularz `/api/kontakt` | Astro 7.4, Cloudflare Pages + Pages Functions (`web/functions/`) |
+| `web/` | Strona publiczna (statyczny build) + formularz `/api/kontakt` | Astro 7.4, Cloudflare Workers + static assets (`web/worker/`, `web/wrangler.jsonc`) |
 | `studio/` | Panel CMS dla biura | Sanity Studio 6.27 (plan Free), `@sanity/document-internationalization` |
 | `docs/` | Decyzje architektury (`ARCHITEKTURA.md`) | – |
 
 Pełny doc architektury: https://claude.ai/artifact/8VVYpFz3Qh5Jjex5atLmGV
 Przewodnik wdrożenia (Cloudflare): https://claude.ai/artifact/G5odphLe7NsBwLASMcrd85
-Hosting: teraz Pages; rozważany port na Workers + static assets (wtedy `web/wrangler.jsonc` + `web/worker/index.ts`). Nie zmieniaj tego bez decyzji użytkownika.
+Hosting: Cloudflare Workers + static assets (port z Pages 2026-12-06). Worker obsługuje tylko `/api/*` (`run_worker_first`), resztę serwuje Cloudflare z `dist/`. `_headers` działa tylko dla plików statycznych, nie dla odpowiedzi Workera.
 
 ## Komendy
 
@@ -26,7 +26,7 @@ cd web && npm install
 npm run dev        # http://localhost:4321, bez SANITY_PROJECT_ID dane z src/fixtures
 npm run build      # statyczny build do dist/
 npm run check      # astro check (typy); uruchom przed commitem
-npx wrangler pages dev dist   # strona + /api/kontakt lokalnie (wymaga .dev.vars)
+npx wrangler dev   # strona z dist/ + /api/kontakt, http://localhost:8787 (wymaga .dev.vars i wcześniejszego build)
 
 cd studio && npm install
 SANITY_STUDIO_PROJECT_ID=<id> npm run dev   # http://localhost:3333
@@ -45,7 +45,7 @@ Brak testów i lintera; minimum przed commitem to `npm run check` i `npm run bui
 
 ## Poufność (biuro detektywistyczne)
 
-- Formularz niczego nie zapisuje, nie loguje treści pól i nie wysyła auto-maila do osoby piszącej. Zachowaj to przy każdej zmianie `web/functions/api/kontakt.ts`.
+- Formularz niczego nie zapisuje, nie loguje treści pól i nie wysyła auto-maila do osoby piszącej. Zachowaj to przy każdej zmianie `web/worker/kontakt.ts`.
 - Bez cookies i trackerów; analityka tylko Cloudflare Web Analytics.
 - Nie commituj sekretów: `.env`, `.dev.vars`, `.claude/settings.local.json`. Wzory są w `*.example`. Klucze (Turnstile, Resend, Sanity) żyją w Cloudflare i lokalnych plikach poza gitem.
 

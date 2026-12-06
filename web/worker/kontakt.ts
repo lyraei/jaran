@@ -1,5 +1,5 @@
 /**
- * Cloudflare Pages Function: POST /api/kontakt
+ * Formularz kontaktowy: POST /api/kontakt (wołane z worker/index.ts)
  *
  * Zasady:
  * - nic nie zapisujemy (brak bazy, brak KV),
@@ -7,11 +7,12 @@
  * - brak automatycznego maila do osoby piszącej (poufność),
  * - odpowiedź to 303 na stronę z podziękowaniem / błędem w języku formularza.
  *
- * Zmienne (Cloudflare Pages > Settings > Variables, jako "Secret"):
+ * Zmienne (Cloudflare > Worker > Settings > Variables and Secrets, jako "Secret"):
  *   TURNSTILE_SECRET_KEY, RESEND_API_KEY, CONTACT_TO, CONTACT_FROM
  */
 
-interface Env {
+export interface Env {
+  ASSETS: Fetcher;
   TURNSTILE_SECRET_KEY: string;
   RESEND_API_KEY: string;
   CONTACT_TO: string;
@@ -51,7 +52,7 @@ function ticketId(now: Date): string {
   return `${iso.slice(0, 10)}-${iso.slice(11, 13)}${iso.slice(14, 16)}-${rand}`;
 }
 
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+export async function handleKontakt(request: Request, env: Env): Promise<Response> {
   let lang: Lang = 'pl';
   try {
     const form = await request.formData();
@@ -113,4 +114,4 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     console.error('kontakt: unexpected_error');
     return redirect(request, RESULT_PATH[lang].error);
   }
-};
+}

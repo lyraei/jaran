@@ -1,0 +1,15 @@
+// Cloudflare Workers + static assets.
+// Build: `npm run build` (Astro -> dist/), deploy: `npx wrangler deploy`.
+// "name" musi się zgadzać z nazwą Workera w dashboardzie Cloudflare.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jaran",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true }
+}
