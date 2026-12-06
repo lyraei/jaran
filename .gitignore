@@ -6,3 +6,7 @@ dist
 .dev.vars
 .wrangler
 .DS_Store
+
+# Claude Code: lokalne ustawienia i notatki (nie do repo)
+.claude/settings.local.json
+CLAUDE.local.md
