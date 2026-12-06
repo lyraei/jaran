@@ -21,5 +21,6 @@
     "**/package-lock.json": true
   },
   "git.pullBeforeCheckout": true,
-  "git.autofetch": true
+  "git.autofetch": true,
+  "python.terminal.useEnvFile": true
 }

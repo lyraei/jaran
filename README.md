@@ -39,7 +39,7 @@ Bez `SANITY_PROJECT_ID` strona buduje się z danych przykładowych (`web/src/fix
 
 ## Wdrożenie (jednorazowo)
 
-1. **Sanity:** załóż projekt na sanity.io (plan Free), dataset `production`. Wpisz ID w `studio/.env` i w zmiennych Cloudflare. `npm run deploy` w `studio/` publikuje panel pod `jaran.sanity.studio`. Zaproś autorów (logowanie Google lub e-mail). Opcjonalnie wypełnij pusty dataset danymi przykładowymi: `npx sanity exec scripts/seed.ts --with-user-token` w `studio/` (niczego nie nadpisuje; EN/UK jako „Szkic AI”).
+1. **Sanity:** załóż projekt na sanity.io (plan Free), dataset `production`. Wpisz ID w `studio/.env` i w zmiennych Cloudflare. `npm run deploy` w `studio/` publikuje panel pod `jaran.sanity.studio`. Zaproś autorów (logowanie Google lub e-mail). Opcjonalnie wypełnij pusty dataset danymi przykładowymi: `npx sanity exec scripts/seed.ts --with-user-token` w `studio/` (niczego nie nadpisuje; EN/UK jako „Szkic AI”). Wcześniej wykonaj `npm install` w `web/`: skrypt czyta dane z `web/src/fixtures`, a `web/tsconfig.json` dziedziczy po paczce `astro`.
 2. **Cloudflare Workers:** Workers & Pages > Create application > GitHub > `lyraei/jaran`. Nazwa Workera `jaran` (jak `name` w `web/wrangler.jsonc`), Advanced settings > Path `web`, build `npm run build`, deploy `npx wrangler deploy`.
    - Zmienne build (Settings > Build > Variables and secrets): `SANITY_PROJECT_ID`, `SANITY_DATASET`, `PUBLIC_TURNSTILE_SITE_KEY`.
    - Sekrety Workera (Settings > Variables and Secrets): `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `CONTACT_TO`, `CONTACT_FROM`.
