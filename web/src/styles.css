@@ -1,0 +1,62 @@
+/* Zmienne do podmiany na kolory i fonty z brandingu JARAN. Font musi mieć cyrylicę (/uk). */
+:root {
+  --brand: #12263a;
+  --brand-contrast: #ffffff;
+  --accent: #b8892b;
+  --text: #1b1f24;
+  --muted: #5b6570;
+  --bg: #ffffff;
+  --surface: #f4f5f7;
+  --border: #d9dde2;
+  --radius: 8px;
+  --max: 72rem;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 1rem/1.6 var(--font); color: var(--text); background: var(--bg); }
+a { color: var(--brand); }
+img { max-width: 100%; height: auto; }
+.container { max-width: var(--max); margin: 0 auto; padding: 0 1.25rem; }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--bg); padding: .5rem 1rem; z-index: 10; }
+
+.site-header { position: sticky; top: 0; z-index: 5; background: var(--brand); color: var(--brand-contrast); }
+.site-header .container { display: flex; align-items: center; gap: 1.5rem; min-height: 4rem; flex-wrap: wrap; }
+.site-header a { color: inherit; text-decoration: none; }
+.logo { font-weight: 700; font-size: 1.25rem; letter-spacing: .04em; margin-right: auto; }
+.nav { display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap; }
+.nav details { position: relative; }
+.nav summary { cursor: pointer; list-style: none; }
+.nav summary::-webkit-details-marker { display: none; }
+.nav details ul { position: absolute; top: 2rem; left: 0; margin: 0; padding: .5rem 0; list-style: none; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); min-width: 16rem; }
+.nav details ul a { display: block; padding: .4rem 1rem; color: var(--text); }
+.lang { display: flex; gap: .5rem; font-size: .875rem; }
+.lang a[aria-current='true'] { font-weight: 700; text-decoration: underline; }
+.btn { display: inline-block; padding: .6rem 1.1rem; border-radius: var(--radius); background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; border: 0; cursor: pointer; font: inherit; }
+.btn-call { background: var(--accent); color: #fff !important; padding: .45rem .9rem; border-radius: var(--radius); }
+
+main { padding: 2.5rem 0 4rem; }
+.hero { padding: 3rem 0; }
+.hero h1 { font-size: clamp(1.8rem, 4vw, 2.75rem); line-height: 1.2; margin: 0 0 1rem; }
+.lead { font-size: 1.2rem; color: var(--muted); max-width: 44rem; }
+.prose { max-width: 44rem; }
+.cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); padding: 0; list-style: none; }
+.card { border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; background: var(--surface); }
+.card h3 { margin-top: 0; }
+.faq details { border-bottom: 1px solid var(--border); padding: .75rem 0; }
+.faq summary { font-weight: 600; cursor: pointer; }
+.meta { color: var(--muted); font-size: .875rem; }
+.notice { background: var(--surface); border-left: 4px solid var(--accent); padding: 1rem; }
+
+.form { display: grid; gap: 1rem; max-width: 36rem; }
+.form label { display: grid; gap: .3rem; font-weight: 600; }
+.form small { font-weight: 400; color: var(--muted); }
+.form input, .form select, .form textarea { font: inherit; padding: .6rem .7rem; border: 1px solid var(--border); border-radius: var(--radius); }
+.form .check { display: flex; gap: .6rem; align-items: flex-start; font-weight: 400; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+.site-footer { background: var(--surface); border-top: 1px solid var(--border); padding: 2.5rem 0; font-size: .925rem; }
+.site-footer .cols { display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.site-footer h2 { font-size: 1rem; margin-top: 0; }
+.site-footer ul { list-style: none; padding: 0; margin: 0; }

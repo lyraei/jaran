@@ -1,0 +1,53 @@
+---
+import '../styles.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { localeMeta, defaultLocale, type Locale } from '../i18n/config';
+import { t } from '../i18n/ui';
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description?: string;
+  /** Ścieżki tej samej treści w innych językach (tylko istniejące wersje). */
+  alternates: Partial<Record<Locale, string>>;
+  jsonLd?: Record<string, unknown>[];
+  noindex?: boolean;
+}
+
+const { locale, title, description, alternates, jsonLd = [], noindex = false } = Astro.props;
+const site = Astro.site!;
+const canonical = new URL(Astro.url.pathname, site).href;
+const ui = t(locale);
+---
+<!doctype html>
+<html lang={localeMeta[locale].lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
+    {Object.entries(alternates).map(([l, path]) => (
+      <link rel="alternate" hreflang={localeMeta[l as Locale].hreflang} href={new URL(path!, site).href} />
+    ))}
+    {alternates[defaultLocale] && <link rel="alternate" hreflang="x-default" href={new URL(alternates[defaultLocale]!, site).href} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={localeMeta[locale].og} />
+    {/* TODO: public/og.png (1200×630) z logo, potem: <meta property="og:image" ... /> */}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    {jsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data)} />)}
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">{ui.skip}</a>
+    <Header locale={locale} alternates={alternates} />
+    <main id="main"><div class="container"><slot /></div></main>
+    <Footer locale={locale} />
+  </body>
+</html>

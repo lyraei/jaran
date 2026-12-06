@@ -1,0 +1,5 @@
+# Lokalnie: skopiuj do .dev.vars (nie commitować). Klucze testowe Turnstile zawsze przechodzą.
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+RESEND_API_KEY=re_test_xxx
+CONTACT_TO=biuro@example.com
+CONTACT_FROM=Formularz JARAN <formularz@example.com>

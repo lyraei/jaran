@@ -1,0 +1,22 @@
+---
+import { toHTML } from '@portabletext/to-html';
+import type { PortableTextBlock } from '@portabletext/types';
+
+interface Props { value?: PortableTextBlock[] }
+const { value = [] } = Astro.props;
+// toHTML escapuje tekst; linki zewnętrzne dostają rel="noopener".
+const html = toHTML(value, {
+  components: {
+    marks: {
+      link: ({ children, value }) => {
+        const raw = String(value?.href ?? '');
+        // Tylko bezpieczne schematy: http(s), mailto, tel, ścieżki względne.
+        const href = /^(https?:|mailto:|tel:|\/|#)/i.test(raw) ? raw : '#';
+        const external = /^https?:\/\//.test(href);
+        return `<a href="${href.replace(/"/g, '&quot;')}"${external ? ' rel="noopener" target="_blank"' : ''}>${children}</a>`;
+      },
+    },
+  },
+});
+---
+<div class="prose" set:html={html} />

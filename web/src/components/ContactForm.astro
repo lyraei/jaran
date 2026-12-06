@@ -1,0 +1,38 @@
+---
+import type { Locale } from '../i18n/config';
+import { pageUrl, serviceKeys } from '../i18n/routes';
+import { serviceNames } from '../i18n/services';
+import { t } from '../i18n/ui';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const f = t(locale).form;
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
+---
+<section aria-labelledby="form-title">
+  <h2 id="form-title">{f.title}</h2>
+  <p>{f.intro}</p>
+  <!-- Bez JS: zwykły POST, Pages Function odpowiada przekierowaniem 303 na stronę z podziękowaniem. -->
+  <form class="form" action="/api/kontakt" method="post">
+    <input type="hidden" name="lang" value={locale} />
+    <div class="hp" aria-hidden="true">
+      <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+    </div>
+    <label>{f.name}<input name="name" required maxlength="100" autocomplete="name" /></label>
+    <label>{f.contact}<input name="contact" required maxlength="200" autocomplete="email" /></label>
+    <label>{f.when} <small>{f.whenHint}</small><input name="when" maxlength="200" /></label>
+    <label>{f.category}
+      <select name="category">
+        {serviceKeys.map((key) => <option value={key}>{serviceNames[key][locale]}</option>)}
+        <option value="inne">{f.categoryOther}</option>
+      </select>
+    </label>
+    <label>{f.message}<textarea name="message" required rows="5" maxlength="2000"></textarea></label>
+    <p class="meta">{f.privacyNote} <a href={pageUrl('polityka-prywatnosci', locale)}>{f.privacyLink}</a></p>
+    <label class="check"><input type="checkbox" name="ack" value="1" required /> {f.ack}</label>
+    <div class="cf-turnstile" data-sitekey={siteKey} data-language={locale}></div>
+    <p class="meta">{f.noEmailNote}</p>
+    <button class="btn" type="submit">{f.submit}</button>
+  </form>
+  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</section>

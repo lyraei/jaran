@@ -1,0 +1,201 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Base from '../layouts/Base.astro';
+import PortableText from '../components/PortableText.astro';
+import ContactForm from '../components/ContactForm.astro';
+import { locales, type Locale } from '../i18n/config';
+import {
+  pageKeys, pageUrl, postKinds, postListUrl, postUrl, serviceKeys, systemPageKeys,
+  type PageKey, type PostKind,
+} from '../i18n/routes';
+import { serviceNames } from '../i18n/services';
+import { t } from '../i18n/ui';
+import { getPages, getPosts, getSettings } from '../lib/content';
+import type { Page, Post } from '../lib/types';
+
+type Alternates = Partial<Record<Locale, string>>;
+type Props =
+  | { type: 'page'; locale: Locale; page: Page; alternates: Alternates }
+  | { type: 'system'; locale: Locale; key: PageKey; alternates: Alternates }
+  | { type: 'list'; locale: Locale; kind: PostKind; posts: Post[]; alternates: Alternates }
+  | { type: 'post'; locale: Locale; post: Post; alternates: Alternates };
+
+export const getStaticPaths = (async () => {
+  /** '/' -> undefined, '/en/blog' -> 'en/blog' (format parametru rest w Astro). */
+  const param = (url: string) => (url === '/' ? undefined : url.slice(1));
+  const pages = await getPages();
+  const posts = await getPosts();
+  const paths: { params: { path: string | undefined }; props: Props }[] = [];
+
+  for (const key of pageKeys) {
+    if ((systemPageKeys as readonly string[]).includes(key)) {
+      const alternates = Object.fromEntries(locales.map((l) => [l, pageUrl(key, l)]));
+      for (const locale of locales) {
+        paths.push({ params: { path: param(pageUrl(key, locale)) }, props: { type: 'system', locale, key, alternates } });
+      }
+      continue;
+    }
+    const versions = pages.filter((p) => p.key === key);
+    const alternates: Alternates = Object.fromEntries(versions.map((p) => [p.language, pageUrl(key, p.language)]));
+    for (const page of versions) {
+      paths.push({ params: { path: param(pageUrl(key, page.language)) }, props: { type: 'page', locale: page.language, page, alternates } });
+    }
+  }
+
+  for (const kind of postKinds) {
+    const alternates = Object.fromEntries(locales.map((l) => [l, postListUrl(kind, l)]));
+    for (const locale of locales) {
+      const list = posts.filter((p) => p.kind === kind && p.language === locale);
+      paths.push({ params: { path: param(postListUrl(kind, locale)) }, props: { type: 'list', locale, kind, posts: list, alternates } });
+    }
+  }
+
+  for (const post of posts) {
+    const siblings = posts.filter((p) => p.group === post.group && p.kind === post.kind);
+    const alternates: Alternates = Object.fromEntries(siblings.map((p) => [p.language, postUrl(p.kind, p.language, p.slug)]));
+    paths.push({ params: { path: param(postUrl(post.kind, post.language, post.slug)) }, props: { type: 'post', locale: post.language, post, alternates } });
+  }
+  return paths;
+}) satisfies GetStaticPaths;
+
+const props = Astro.props as Props;
+const { locale, alternates } = props;
+const ui = t(locale);
+const settings = await getSettings();
+const site = Astro.site!;
+
+const localBusiness = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfessionalService',
+  name: settings.legalName,
+  url: new URL(pageUrl('home', locale), site).href,
+  telephone: settings.phones[0],
+  email: settings.email,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: settings.address.street,
+    postalCode: settings.address.postalCode,
+    addressLocality: settings.address.city,
+    addressCountry: 'PL',
+  },
+  openingHours: settings.openingHours,
+  areaServed: settings.areaServed,
+};
+
+let title = settings.name;
+let description: string | undefined;
+let jsonLd: Record<string, unknown>[] = [];
+let noindex = false;
+
+if (props.type === 'page') {
+  title = props.page.seoTitle ?? `${props.page.title} | ${settings.name}`;
+  description = props.page.seoDescription ?? props.page.lead;
+  if (props.page.key === 'home' || props.page.key === 'kontakt') jsonLd.push(localBusiness);
+  if (props.page.faq?.length) {
+    jsonLd.push({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: props.page.faq.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })),
+    });
+  }
+} else if (props.type === 'system') {
+  title = `${props.key === 'kontakt-dziekujemy' ? ui.thanks.title : ui.error.title} | ${settings.name}`;
+  noindex = true;
+} else if (props.type === 'list') {
+  title = `${props.kind === 'blog' ? ui.nav.blog : ui.nav.news} | ${settings.name}`;
+} else {
+  title = props.post.seoTitle ?? `${props.post.title} | ${settings.name}`;
+  description = props.post.seoDescription ?? props.post.excerpt;
+  jsonLd.push({
+    '@context': 'https://schema.org',
+    '@type': props.post.kind === 'news' ? 'NewsArticle' : 'Article',
+    headline: props.post.title,
+    datePublished: props.post.publishedAt,
+    inLanguage: locale,
+    publisher: { '@type': 'Organization', name: settings.legalName },
+  });
+}
+
+const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: 'long' });
+const isService = props.type === 'page' && (serviceKeys as readonly string[]).includes(props.page.key);
+---
+<Base locale={locale} title={title} description={description} alternates={alternates} jsonLd={jsonLd} noindex={noindex}>
+  {props.type === 'page' && (
+    <article>
+      <header class={props.page.key === 'home' ? 'hero' : undefined}>
+        <h1>{props.page.title}</h1>
+        {props.page.lead && <p class="lead">{props.page.lead}</p>}
+        {props.page.key !== 'kontakt' && <p><a class="btn" href={pageUrl('kontakt', locale)}>{ui.cta}</a></p>}
+      </header>
+
+      {props.page.key === 'home' && (
+        <section aria-label={ui.nav.services}>
+          <ul class="cards">
+            {serviceKeys.map((key) => (
+              <li class="card"><h3><a href={pageUrl(key, locale)}>{serviceNames[key][locale]}</a></h3></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <PortableText value={props.page.body} />
+
+      {props.page.faq?.length ? (
+        <section class="faq">
+          <h2>{ui.faq}</h2>
+          {props.page.faq.map((f) => <details><summary>{f.question}</summary><p>{f.answer}</p></details>)}
+        </section>
+      ) : null}
+
+      {props.page.key === 'kontakt' && (
+        <>
+          <p>
+            {settings.phones.map((ph) => <><a href={`tel:${ph.replace(/\s+/g, '')}`}>{ph}</a><br /></>)}
+            <a href={`mailto:${settings.email}`}>{settings.email}</a><br />
+            {settings.address.street}, {settings.address.postalCode} {settings.address.city}
+          </p>
+          <ContactForm locale={locale} />
+        </>
+      )}
+
+      {isService && <p><a class="btn" href={pageUrl('kontakt', locale)}>{ui.cta}</a></p>}
+    </article>
+  )}
+
+  {props.type === 'system' && (
+    props.key === 'kontakt-dziekujemy' ? (
+      <section><h1>{ui.thanks.title}</h1><p class="lead">{ui.thanks.body}</p></section>
+    ) : (
+      <section>
+        <h1>{ui.error.title}</h1>
+        <p class="lead">{ui.error.body}</p>
+        <p><a class="btn" href={pageUrl('kontakt', locale)}>{ui.error.back}</a></p>
+      </section>
+    )
+  )}
+
+  {props.type === 'list' && (
+    <section>
+      <h1>{props.kind === 'blog' ? ui.nav.blog : ui.nav.news}</h1>
+      {props.posts.length === 0 && <p>{ui.noPosts}</p>}
+      <ul class="cards">
+        {props.posts.map((post) => (
+          <li class="card">
+            <h2><a href={postUrl(post.kind, post.language, post.slug)}>{post.title}</a></h2>
+            <p class="meta"><time datetime={post.publishedAt}>{dateFmt.format(new Date(post.publishedAt))}</time></p>
+            {post.excerpt && <p>{post.excerpt}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {props.type === 'post' && (
+    <article>
+      <h1>{props.post.title}</h1>
+      <p class="meta">{ui.published}: <time datetime={props.post.publishedAt}>{dateFmt.format(new Date(props.post.publishedAt))}</time></p>
+      <PortableText value={props.post.body} />
+      <p><a href={postListUrl(props.post.kind, locale)}>← {props.post.kind === 'blog' ? ui.nav.blog : ui.nav.news}</a></p>
+    </article>
+  )}
+</Base>

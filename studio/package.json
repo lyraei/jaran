@@ -1,0 +1,27 @@
+{
+  "name": "jaran-studio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "sanity dev",
+    "build": "sanity build",
+    "deploy": "sanity deploy"
+  },
+  "dependencies": {
+    "@sanity/document-internationalization": "^7.0.1",
+    "@sanity/icons": "^5.4.0",
+    "@sanity/locale-pl-pl": "^1.2.37",
+    "@sanity/vision": "^6.27.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sanity": "^6.27.0",
+    "sanity-plugin-internationalized-array": "^6.0.1",
+    "styled-components": "^6.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,42 @@
+---
+import { locales, localeMeta, prefix, type Locale } from '../i18n/config';
+import { pageUrl, postListUrl, serviceKeys } from '../i18n/routes';
+import { serviceNames } from '../i18n/services';
+import { t } from '../i18n/ui';
+import { getSettings } from '../lib/content';
+
+interface Props { locale: Locale; alternates: Partial<Record<Locale, string>> }
+const { locale, alternates } = Astro.props;
+const ui = t(locale);
+const settings = await getSettings();
+const phone = settings.phones[0];
+---
+<header class="site-header">
+  <div class="container">
+    <a class="logo" href={pageUrl('home', locale)}>{settings.name}</a>
+    <nav class="nav" aria-label="Menu">
+      <details>
+        <summary>{ui.nav.services}</summary>
+        <ul>
+          {serviceKeys.map((key) => <li><a href={pageUrl(key, locale)}>{serviceNames[key][locale]}</a></li>)}
+        </ul>
+      </details>
+      <a href={pageUrl('cennik', locale)}>{ui.nav.pricing}</a>
+      <a href={pageUrl('o-nas', locale)}>{ui.nav.about}</a>
+      <a href={postListUrl('blog', locale)}>{ui.nav.blog}</a>
+      <a href={postListUrl('news', locale)}>{ui.nav.news}</a>
+      <a href={pageUrl('kontakt', locale)}>{ui.nav.contact}</a>
+      {phone && <a class="btn-call" href={`tel:${phone.replace(/\s+/g, '')}`}>{ui.call}</a>}
+    </nav>
+    <nav class="lang" aria-label={ui.language}>
+      {locales.map((l) => (
+        <a
+          href={alternates[l] ?? (prefix(l) || '/')}
+          hreflang={localeMeta[l].hreflang}
+          lang={localeMeta[l].lang}
+          aria-current={l === locale ? 'true' : undefined}
+         title={localeMeta[l].label}>{localeMeta[l].short}</a>
+      ))}
+    </nav>
+  </div>
+</header>

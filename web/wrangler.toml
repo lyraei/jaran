@@ -1,0 +1,4 @@
+# Konfiguracja Cloudflare Pages (build: `npm run build`, katalog wyjściowy: dist).
+name = "jaran-web"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-01"
