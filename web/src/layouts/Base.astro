@@ -11,11 +11,13 @@ interface Props {
   description?: string;
   /** Ścieżki tej samej treści w innych językach (tylko istniejące wersje). */
   alternates: Partial<Record<Locale, string>>;
+  /** Cele przełącznika języka (mogą wskazywać strony „w przygotowaniu”); domyślnie alternates. */
+  switchTo?: Partial<Record<Locale, string>>;
   jsonLd?: Record<string, unknown>[];
   noindex?: boolean;
 }
 
-const { locale, title, description, alternates, jsonLd = [], noindex = false } = Astro.props;
+const { locale, title, description, alternates, switchTo, jsonLd = [], noindex = false } = Astro.props;
 const site = Astro.site!;
 const canonical = new URL(Astro.url.pathname, site).href;
 const ui = t(locale);
@@ -46,7 +48,7 @@ const ui = t(locale);
   </head>
   <body>
     <a class="skip" href="#main">{ui.skip}</a>
-    <Header locale={locale} alternates={alternates} />
+    <Header locale={locale} alternates={{ ...alternates, ...switchTo }} />
     <main id="main"><div class="container"><slot /></div></main>
     <Footer locale={locale} />
   </body>
