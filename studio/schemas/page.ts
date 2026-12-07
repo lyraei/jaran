@@ -26,7 +26,7 @@ export const page = defineType({
   ],
   fields: [
     languageField,
-    translationStatusField,
+    { ...translationStatusField, group: 'content' },
     defineField({
       name: 'key',
       title: 'Która strona',

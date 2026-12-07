@@ -13,7 +13,7 @@ export const post = defineType({
   ],
   fields: [
     languageField,
-    translationStatusField,
+    { ...translationStatusField, group: 'content' },
     defineField({
       name: 'kind',
       title: 'Rodzaj',
