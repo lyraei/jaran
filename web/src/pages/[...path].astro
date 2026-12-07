@@ -14,11 +14,13 @@ import { getPages, getPosts, getSettings } from '../lib/content';
 import type { Page, Post } from '../lib/types';
 
 type Alternates = Partial<Record<Locale, string>>;
-type Props =
+type Props = (
   | { type: 'page'; locale: Locale; page: Page; alternates: Alternates }
+  | { type: 'missing'; locale: Locale; key: PageKey; alternates: Alternates }
   | { type: 'system'; locale: Locale; key: PageKey; alternates: Alternates }
   | { type: 'list'; locale: Locale; kind: PostKind; posts: Post[]; alternates: Alternates }
-  | { type: 'post'; locale: Locale; post: Post; alternates: Alternates };
+  | { type: 'post'; locale: Locale; post: Post; alternates: Alternates }
+) & { switchTo?: Alternates };
 
 export const getStaticPaths = (async () => {
   /** '/' -> undefined, '/en/blog' -> 'en/blog' (format parametru rest w Astro). */
@@ -36,9 +38,16 @@ export const getStaticPaths = (async () => {
       continue;
     }
     const versions = pages.filter((p) => p.key === key);
+    // hreflang tylko dla istniejących wersji; przełącznik języka zawsze na tę samą stronę.
     const alternates: Alternates = Object.fromEntries(versions.map((p) => [p.language, pageUrl(key, p.language)]));
+    const switchTo: Alternates = Object.fromEntries(locales.map((l) => [l, pageUrl(key, l)]));
     for (const page of versions) {
-      paths.push({ params: { path: param(pageUrl(key, page.language)) }, props: { type: 'page', locale: page.language, page, alternates } });
+      paths.push({ params: { path: param(pageUrl(key, page.language)) }, props: { type: 'page', locale: page.language, page, alternates, switchTo } });
+    }
+    // Brak wersji w danym języku (np. tłumaczenie jeszcze jako „Szkic AI”): strona zastępcza z noindex zamiast 404.
+    for (const locale of locales) {
+      if (versions.some((p) => p.language === locale)) continue;
+      paths.push({ params: { path: param(pageUrl(key, locale)) }, props: { type: 'missing', locale, key, alternates, switchTo } });
     }
   }
 
@@ -53,7 +62,9 @@ export const getStaticPaths = (async () => {
   for (const post of posts) {
     const siblings = posts.filter((p) => p.group === post.group && p.kind === post.kind);
     const alternates: Alternates = Object.fromEntries(siblings.map((p) => [p.language, postUrl(p.kind, p.language, p.slug)]));
-    paths.push({ params: { path: param(postUrl(post.kind, post.language, post.slug)) }, props: { type: 'post', locale: post.language, post, alternates } });
+    // Wpis bez tłumaczenia: przełącznik prowadzi do listy wpisów w danym języku.
+    const switchTo: Alternates = { ...Object.fromEntries(locales.map((l) => [l, postListUrl(post.kind, l)])), ...alternates };
+    paths.push({ params: { path: param(postUrl(post.kind, post.language, post.slug)) }, props: { type: 'post', locale: post.language, post, alternates, switchTo } });
   }
   return paths;
 }) satisfies GetStaticPaths;
@@ -98,6 +109,9 @@ if (props.type === 'page') {
       mainEntity: props.page.faq.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })),
     });
   }
+} else if (props.type === 'missing') {
+  title = `${ui.missing.title} | ${settings.name}`;
+  noindex = true;
 } else if (props.type === 'system') {
   title = `${props.key === 'kontakt-dziekujemy' ? ui.thanks.title : ui.error.title} | ${settings.name}`;
   noindex = true;
@@ -119,7 +133,7 @@ if (props.type === 'page') {
 const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: 'long' });
 const isService = props.type === 'page' && (serviceKeys as readonly string[]).includes(props.page.key);
 ---
-<Base locale={locale} title={title} description={description} alternates={alternates} jsonLd={jsonLd} noindex={noindex}>
+<Base locale={locale} title={title} description={description} alternates={alternates} switchTo={props.switchTo} jsonLd={jsonLd} noindex={noindex}>
   {props.type === 'page' && (
     <article>
       <header class={props.page.key === 'home' ? 'hero' : undefined}>
@@ -160,6 +174,14 @@ const isService = props.type === 'page' && (serviceKeys as readonly string[]).in
 
       {isService && <p><a class="btn" href={pageUrl('kontakt', locale)}>{ui.cta}</a></p>}
     </article>
+  )}
+
+  {props.type === 'missing' && (
+    <section>
+      <h1>{ui.missing.title}</h1>
+      <p class="lead">{ui.missing.body}</p>
+      <p><a class="btn" href={pageUrl(props.key, 'pl')} hreflang="pl" lang="pl">{ui.missing.link}</a></p>
+    </section>
   )}
 
   {props.type === 'system' && (

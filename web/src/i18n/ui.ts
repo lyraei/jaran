@@ -31,6 +31,7 @@ export const ui = {
     },
     thanks: { title: 'Dziękujemy', body: 'Zapytanie dotarło do biura. Skontaktujemy się w ciągu jednego dnia roboczego, w sposób, który wskazałeś.' },
     error: { title: 'Nie udało się wysłać', body: 'Coś poszło nie tak. Spróbuj ponownie albo zadzwoń do nas.', back: 'Wróć do formularza' },
+    missing: { title: 'Strona w przygotowaniu', body: 'Ta strona nie jest jeszcze dostępna w tym języku.', link: 'Zobacz wersję polską' },
     untranslated: 'Ta strona nie ma jeszcze wersji w tym języku.',
   },
   en: {
@@ -62,6 +63,7 @@ export const ui = {
     },
     thanks: { title: 'Thank you', body: 'Your enquiry has reached us. We will contact you within one business day, the way you asked.' },
     error: { title: 'Sending failed', body: 'Something went wrong. Please try again or call us.', back: 'Back to the form' },
+    missing: { title: 'Page coming soon', body: 'This page is not available in English yet.', link: 'See the Polish version' },
     untranslated: 'This page is not available in this language yet.',
   },
   uk: {
@@ -93,6 +95,7 @@ export const ui = {
     },
     thanks: { title: 'Дякуємо', body: 'Запит надійшов до бюро. Ми звʼяжемося з вами протягом одного робочого дня у зручний для вас спосіб.' },
     error: { title: 'Не вдалося надіслати', body: 'Щось пішло не так. Спробуйте ще раз або зателефонуйте нам.', back: 'Повернутися до форми' },
+    missing: { title: 'Сторінка в підготовці', body: 'Ця сторінка ще недоступна українською мовою.', link: 'Переглянути польську версію' },
     untranslated: 'Ця сторінка ще недоступна цією мовою.',
   },
 } satisfies Record<Locale, unknown>;
